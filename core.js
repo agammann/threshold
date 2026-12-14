@@ -16,6 +16,7 @@ function compare(card, criteria, today = new Date()) {
     const validObject = measurement != null && typeof measurement === 'object' && !Array.isArray(measurement);
     const value = validObject ? measurement.value : null;
     const lines = [];
+    let status = criterion === null ? 'no criterion' : 'unknown';
     if (criterion === null) lines.push('No personal criterion supplied. Consider whether to ask about this.');
     else if (!validNumber(criterion)) lines.push('Invalid criterion. Enter a non-negative number.');
 
@@ -26,7 +27,8 @@ function compare(card, criteria, today = new Date()) {
     if (validNumber(value)) {
       if (validNumber(criterion)) {
         const meets = spec.direction === 'min' ? value >= criterion : value <= criterion;
-        lines.push(`${value} cm is ${meets ? 'within' : 'outside'} your ${criterion} cm criterion. Confirm the measurement before visiting.`);
+        status = meets ? 'within' : 'outside';
+        lines.push(`${value} cm is ${status} your ${criterion} cm criterion. Confirm the measurement before visiting.`);
       } else {
         lines.push(`Measurement recorded as ${value} cm.`);
       }
@@ -44,7 +46,7 @@ function compare(card, criteria, today = new Date()) {
       const source = typeof measurement.source === 'string' ? measurement.source.trim() : '';
       lines.push(source ? `Source: ${source}` : 'Source unknown. Ask how it was measured and whether a photo is available.');
     }
-    return {name: spec.name, lines};
+    return {name: spec.name, lines, status};
   });
 }
 

@@ -19,6 +19,10 @@ def measurement_date(value):
     return parsed if parsed.isoformat() == value else None
 
 def compare(card, criteria, today=None):
+    return visit_notes(card, criteria, today)[1]
+
+def visit_notes(card, criteria, today=None):
+    counts = {'within': 0, 'outside': 0, 'unknown': 0, 'no criterion': 0}
     if not isinstance(card, dict) or not isinstance(criteria, dict):
         raise ValueError('route and criteria must be objects')
     today = today or date.today()
@@ -33,6 +37,7 @@ def compare(card, criteria, today=None):
         value = measurement.get('value') if measurement is not None else None
         if value is not None and not valid_number(value):
             raise ValueError(f'{key}: invalid measurement')
+        status = 'no criterion' if criterion is None else 'unknown'
         parts = []
         if criterion is None:
             parts.append('no criterion supplied. Consider whether to ask about it.')
@@ -59,8 +64,10 @@ def compare(card, criteria, today=None):
             source = measurement.get('source')
             parts.append(f'Source: {source.strip()}.' if isinstance(source, str) and source.strip() else 'source unknown. Ask how it was measured.')
             parts.append('Confirm before visiting.')
+        counts[status] += 1
         result.append(f"{label}: {' '.join(parts)}")
-    return result
+    summary = ', '.join(f'{count} {status}' for status, count in counts.items())
+    return summary, result
 
 def reject_constant(value):
     raise ValueError(f'non-finite JSON number: {value}')
@@ -72,8 +79,9 @@ if __name__ == '__main__':
     try:
         route = json.loads(args.route.read_text(encoding='utf-8-sig'), parse_constant=reject_constant)
         criteria = json.loads(args.criteria.read_text(encoding='utf-8-sig'), parse_constant=reject_constant)
-        lines = compare(route, criteria)
+        summary, lines = visit_notes(route, criteria)
         print('VISIT NOTES - not an access or safety guarantee')
         print('Route:', route.get('route', 'unnamed'))
+        print('Personal criteria:', summary)
         for line in lines: print('-', line)
     except (ValueError, OSError, AttributeError) as e: p.exit(2, f'Error: {e}\n')

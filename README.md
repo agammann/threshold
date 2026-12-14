@@ -12,7 +12,7 @@ Run the commands from this directory. The examples are fictional. Enter values i
 ## Browser
 
 1. Open `index.html` in a browser with JavaScript enabled. Enter measurements or import the fictional `examples/route.json`.
-2. Enter any personal criteria and inspect **Your visit card**. Leave unknown measurements blank. Follow up on missing, invalid, future and old measurement details. Measurements older than 365 days get an update prompt.
+2. Choose **Fill blank criteria with sample values** to try the example, or enter your own criteria. The summary updates beside the fields. Inspect **Your visit card** for details. Leave unknown measurements blank. Follow up on missing, invalid, future and old measurement details. Measurements older than 365 days get an update prompt.
 3. Use **Export route JSON** to save the route only. The browser keeps criteria in memory for the current tab. **Print visit card** includes the displayed comparisons and can expose the criteria you entered.
 
 Use trusted route files. The route template contains text for the name, measurement dates and sources. The editor stores no photos or persistent browser database. Export a route you want to reopen later.

@@ -17,13 +17,16 @@ test('strict route dates and old provenance remain visible without a criterion',
   assert.doesNotMatch(lines, /within/);
 });
 
-test('a pending route import cannot replace a later edit or newer import', async () => {
+function visitCard() {
   class Element {
-    value = '';
+    _value = '';
+    get value() { return this._value; }
+    set value(value) { this._value = String(value); }
     files = [];
     listeners = {};
-    append() {}
-    replaceChildren() {}
+    children = [];
+    append(child) { this.children.push(child); }
+    replaceChildren() { this.children = []; }
     addEventListener(type, listener) { this.listeners[type] = listener; }
   }
   const inputs = new Map();
@@ -42,6 +45,32 @@ test('a pending route import cannot replace a later edit or newer import', async
     return file.listeners.change({target: file});
   };
 
+  return {input, route, beginImport};
+}
+
+test('visit card summarizes the example and separates blank criteria', async () => {
+  const {input, beginImport} = visitCard();
+  const summary = () => input('output').children[1].textContent;
+  assert.match(summary(), /0 within, 0 outside, 0 unknown, 3 no criterion/);
+  const example = name => readFileSync(join(__dirname, '..', 'examples', name + '.json'), 'utf8');
+  await beginImport(example('route'));
+  input('sample').listeners.click();
+  for (const [key, value] of Object.entries(JSON.parse(example('criteria')))) {
+    assert.equal(input(key + '-criterion').value, String(value));
+  }
+  assert.equal(input('quick-summary').textContent, summary());
+  input('step_cm-criterion').value = '2';
+  input('sample').listeners.click();
+  assert.equal(input('step_cm-criterion').value, '2');
+  assert.match(input('quick-summary').textContent, /2 within, 0 outside/);
+  input('step_cm-criterion').value = '1';
+  input('sample').listeners.click();
+  assert.match(summary(), /1 within, 1 outside, 1 unknown, 0 no criterion.*No access or safety guarantee/);
+
+});
+
+test('a pending route import cannot replace a later edit or newer import', async () => {
+  const {input, route, beginImport} = visitCard();
   let finishRead;
   const old = beginImport(new Promise(resolve => { finishRead = resolve; }));
   route.value = 'Fictional manual route';

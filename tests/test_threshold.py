@@ -7,6 +7,11 @@ from datetime import date
 from pathlib import Path
 from threshold import compare
 class Tests(unittest.TestCase):
+ def test_example_summary(self):
+  root = Path(__file__).resolve().parents[1]
+  output = subprocess.check_output([sys.executable, 'threshold.py', 'examples/route.json', 'examples/criteria.json'], cwd=root, text=True)
+  self.assertIn('1 within, 1 outside, 1 unknown, 0 no criterion', output)
+  self.assertIn('not an access or safety guarantee', output)
  def test_directions_and_boundaries(self):
   card={k:{'value':v,'date':'2026-01-01','source':'photo'} for k,v in [('width_cm',90),('step_cm',2),('turn_cm',150)]}
   r=compare(card,{'width_cm':90,'step_cm':1,'turn_cm':150},date(2026,1,2))

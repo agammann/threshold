@@ -2,7 +2,24 @@ const fields=document.querySelector('#fields'), output=document.querySelector('#
 for(const s of specs){const row=document.createElement('div');row.className='row';row.innerHTML=`<div><h3>${s.name}</h3><p>${s.description}</p></div><label>Measured (cm)<input id="${s.key}-value" type="number" min="0" step="any" inputmode="decimal"></label><label>Your ${s.criterion.toLowerCase()} (cm)<input id="${s.key}-criterion" type="number" min="0" step="any" inputmode="decimal"></label><label>Measurement date<input id="${s.key}-date" type="date"></label><label class="source">Source / photo description<input id="${s.key}-source" type="text" maxlength="500" placeholder="Who measured it, and where is the photo?"></label>`;fields.append(row)}
 const get=id=>document.getElementById(id).value.trim();
 function read(){const card={route:get('route')};const criteria={};for(const s of specs){const value=get(s.key+'-value'), date=get(s.key+'-date'), source=get(s.key+'-source'), criterion=get(s.key+'-criterion');card[s.key]=value===''&&!date&&!source?null:{value:value===''?null:Number(value),date,source};criteria[s.key]=criterion===''?null:Number(criterion)}return {card,criteria}}
-function render(){const {card,criteria}=read();output.replaceChildren();const heading=document.createElement('p');heading.textContent=`Route: ${card.route||'Not specified — ask which route was measured'}. Confirm the whole route and other needs with the venue.`;output.append(heading);for(const item of compare(card,criteria)){const div=document.createElement('div');div.className='result';const h=document.createElement('strong');h.textContent=item.name;div.append(h);for(const line of item.lines){const p=document.createElement('p');p.textContent=line;div.append(p)}output.append(div)}}
+function render(){const {card,criteria}=read();output.replaceChildren();const heading=document.createElement('p');heading.textContent=`Route: ${card.route||'Not specified — ask which route was measured'}. Confirm the whole route and other needs with the venue.`;output.append(heading);
+  const items = compare(card, criteria);
+  const summary = document.createElement('p');
+  const counts = ['within', 'outside', 'unknown', 'no criterion'].map(status =>
+    `${items.filter(item => item.status === status).length} ${status}`);
+  summary.textContent = `Personal criteria: ${counts.join(', ')}. Planning only. No access or safety guarantee.`;
+  document.querySelector('#quick-summary').textContent = summary.textContent;
+  output.append(summary);
+  for(const item of items){const div=document.createElement('div');div.className='result';const h=document.createElement('strong');h.textContent=item.name;div.append(h);for(const line of item.lines){const p=document.createElement('p');p.textContent=line;div.append(p)}output.append(div)}}
+// Keep the example available when opening index.html offline.
+document.querySelector('#sample').addEventListener('click', () => {
+  const criteria = {width_cm:85, step_cm:1, turn_cm:150};
+  for (const {key} of specs) {
+    const input = document.getElementById(key + '-criterion');
+    if (input.value === '' && !input.validity?.badInput) input.value = criteria[key];
+  }
+  render();
+});
 const fileInput = document.querySelector('#file');
 const importStatus = document.querySelector('#import-status');
 let routeRevision = 0;
