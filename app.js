@@ -34,7 +34,47 @@ document.querySelector('#form').addEventListener('input', event => {
   render();
 });
 document.querySelector('#print').addEventListener('click',()=>window.print());
-document.querySelector('#export').addEventListener('click',()=>{const {card}=read();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(card,null,2)],{type:'application/json'}));a.download='threshold-route.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+function measurementIssue({name}, measurement) {
+  if (measurement == null) return;
+  if (typeof measurement !== 'object' || Array.isArray(measurement)) {
+    return {part: 'value', message: `${name} needs a measurement object.`};
+  }
+  if (measurement.value != null && (typeof measurement.value !== 'number' || !Number.isFinite(measurement.value) || measurement.value < 0)) {
+    return {part: 'value', message: `${name} needs a non-negative measurement. Enter 0 or more, or leave it blank if unknown.`};
+  }
+  if (measurement.date != null && measurement.date !== '' && parseMeasurementDate(measurement.date) === null) {
+    return {part: 'date', message: `${name} has an invalid measurement date. Enter a valid date or leave it blank.`};
+  }
+  if (measurement.source != null && typeof measurement.source !== 'string') {
+    return {part: 'source', message: `${name} needs a text source.`};
+  }
+}
+
+document.querySelector('#export').addEventListener('click', () => {
+  const {card} = read();
+  for (const spec of specs) {
+    const {key} = spec;
+    const measurement = card[key] ?? {};
+    const valueInput = document.getElementById(key + '-value');
+    const dateInput = document.getElementById(key + '-date');
+    const issue = measurementIssue(spec, {
+      ...measurement,
+      value: valueInput.validity?.badInput ? NaN : measurement.value,
+      date: dateInput.validity?.badInput ? 'invalid' : measurement.date,
+    });
+    if (issue) {
+      importStatus.textContent = `Could not export route. ${issue.message}`;
+      document.getElementById(`${key}-${issue.part}`).focus();
+      return;
+    }
+  }
+  importStatus.textContent = '';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(card, null, 2)], {type: 'application/json'}));
+  a.download = 'threshold-route.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
 fileInput.addEventListener('change', async () => {
   const selected = fileInput.files[0];
   const requested = ++routeRevision;
@@ -47,17 +87,9 @@ fileInput.addEventListener('change', async () => {
     const card = JSON.parse(text);
     if (!card || typeof card !== 'object' || Array.isArray(card)) throw Error('Expected a route object.');
     if (card.route != null && typeof card.route !== 'string') throw Error('Invalid route name.');
-    for (const {key, name} of specs) {
-      const measurement = card[key];
-      if (measurement == null) continue;
-      if (typeof measurement !== 'object' || Array.isArray(measurement)) throw Error(`${name} needs a measurement object.`);
-      if (measurement.value != null && (typeof measurement.value !== 'number' || !Number.isFinite(measurement.value) || measurement.value < 0)) {
-        throw Error(`${name} needs a non-negative measurement.`);
-      }
-      if (measurement.date != null && measurement.date !== '' && parseMeasurementDate(measurement.date) === null) {
-        throw Error(`${name} has an invalid measurement date.`);
-      }
-      if (measurement.source != null && typeof measurement.source !== 'string') throw Error(`${name} needs a text source.`);
+    for (const spec of specs) {
+      const issue = measurementIssue(spec, card[spec.key]);
+      if (issue) throw Error(issue.message);
     }
     document.querySelector('#route').value = card.route ?? '';
     for (const {key} of specs) {

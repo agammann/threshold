@@ -18,11 +18,16 @@ test('strict route dates and old provenance remain visible without a criterion',
 });
 
 function visitCard() {
+  const downloads = [];
+  let focused;
   class Element {
     _value = '';
     get value() { return this._value; }
     set value(value) { this._value = String(value); }
     files = [];
+    validity = {};
+    focus() { focused = this.id; }
+    click() { downloads.push(this.href); }
     listeners = {};
     children = [];
     append(child) { this.children.push(child); }
@@ -35,7 +40,8 @@ function visitCard() {
     return inputs.get(id);
   };
   runInNewContext(readFileSync(join(__dirname, '..', 'app.js'), 'utf8'), {
-    specs, compare, parseMeasurementDate,
+    specs, compare, parseMeasurementDate, Blob, setTimeout() {},
+    URL: {createObjectURL: blob => blob},
     document: {querySelector: selector => input(selector.slice(1)), getElementById: input, createElement: () => new Element()},
   });
   const file = input('file');
@@ -45,7 +51,7 @@ function visitCard() {
     return file.listeners.change({target: file});
   };
 
-  return {input, route, beginImport};
+  return {input, route, beginImport, downloads, focused: () => focused};
 }
 
 test('visit card summarizes the example and separates blank criteria', async () => {
@@ -86,4 +92,56 @@ test('a pending route import cannot replace a later edit or newer import', async
   finishRead('{"route":"Earlier file"}');
   await superseded;
   assert.equal(route.value, 'Latest fictional file');
+});
+
+
+test('export blocks invalid route inputs and round-trips valid measurements and blanks without criteria', async () => {
+  const {input, route, beginImport, downloads, focused} = visitCard();
+  const exportRoute = input('export').listeners.click;
+  const width = input('width_cm-value');
+  const status = input('import-status');
+  route.value = 'Library entry';
+  width.value = '-1';
+  exportRoute();
+  assert.equal(downloads.length, 0);
+  assert.match(status.textContent, /Could not export route.*Clear width.*non-negative/);
+  assert.equal(focused(), 'width_cm-value');
+
+  width.value = '';
+  width.validity.badInput = true;
+  exportRoute();
+  assert.equal(downloads.length, 0);
+  assert.match(status.textContent, /Clear width/);
+  width.validity.badInput = false;
+
+  const date = input('width_cm-date');
+  date.value = '10000-01-01';
+  exportRoute();
+  assert.equal(downloads.length, 0);
+  assert.match(status.textContent, /invalid measurement date/);
+  assert.equal(focused(), 'width_cm-date');
+
+  date.value = '2026-01-01';
+  width.value = '90.5';
+  input('width_cm-source').value = 'Fictional tape';
+  input('step_cm-value').value = '0';
+  input('turn_cm-source').value = 'Awaiting measurement';
+  input('width_cm-criterion').value = '-1';
+  exportRoute();
+  assert.equal(downloads.length, 1);
+  assert.equal(status.textContent, '');
+  const json = await downloads[0].text();
+  assert.deepEqual(JSON.parse(json), {
+    route: 'Library entry',
+    width_cm: {value: 90.5, date: '2026-01-01', source: 'Fictional tape'},
+    step_cm: {value: 0, date: '', source: ''},
+    turn_cm: {value: null, date: '', source: 'Awaiting measurement'},
+  });
+  const fresh = visitCard();
+  await fresh.beginImport(json);
+  assert.equal(fresh.input('import-status').textContent, 'Route imported.');
+  assert.equal(fresh.input('width_cm-value').value, '90.5');
+  assert.equal(fresh.input('step_cm-value').value, '0');
+  assert.equal(fresh.input('turn_cm-value').value, '');
+  assert.equal(fresh.input('width_cm-criterion').value, '');
 });
