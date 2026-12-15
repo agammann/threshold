@@ -4,10 +4,23 @@ Threshold compares measurements for one supplied ground-level route with your ow
 
 ## Command line
 
-    python threshold.py examples/route.json examples/criteria.json
-    python -m unittest discover -s tests -v
+Run the fictional library example from this directory.
 
-Run the commands from this directory. The examples are fictional. Enter values in centimetres. Width and turning space are minimums. Step height is a maximum. Use calendar dates in `YYYY-MM-DD` format. The CLI keeps recorded measurements and provenance visible when a criterion is blank. Redirect the output to a text file if you want to print it. Keep personal criteria files private.
+```sh
+python threshold.py examples/route.json examples/criteria.json
+```
+
+This excerpt skips the width and step details.
+
+```text
+Route: Fictional library entrance to reading room
+Personal criteria: 1 within, 1 outside, 1 unknown, 0 no criterion
+- minimum turning space: unknown measurement. Ask the venue for a measurement and date.
+```
+
+Run the tests with `python -m unittest discover -s tests -v`.
+
+Enter values in centimetres. Width and turning space are minimums. Step height is a maximum. Use calendar dates in `YYYY-MM-DD` format. The CLI keeps recorded measurements and provenance visible when a criterion is blank. Redirect the output to a text file if you want to print it. Keep personal criteria files private.
 
 ## Browser
 
