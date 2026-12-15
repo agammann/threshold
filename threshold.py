@@ -19,14 +19,20 @@ def measurement_date(value):
     return parsed if parsed.isoformat() == value else None
 
 def compare(card, criteria, today=None):
-    return visit_notes(card, criteria, today)[1]
+    return [line for _, line in _comparisons(card, criteria, today)]
 
 def visit_notes(card, criteria, today=None):
-    counts = {'within': 0, 'outside': 0, 'unknown': 0, 'no criterion': 0}
+    groups = {'within': [], 'outside': [], 'unknown': [], 'no criterion': []}
+    for status, line in _comparisons(card, criteria, today):
+        groups[status].append(line)
+    summary = ', '.join(f'{len(lines)} {status}' for status, lines in groups.items())
+    order = ('outside', 'unknown', 'within', 'no criterion')
+    return summary, [line for status in order for line in groups[status]]
+
+def _comparisons(card, criteria, today):
     if not isinstance(card, dict) or not isinstance(criteria, dict):
         raise ValueError('route and criteria must be objects')
     today = today or date.today()
-    result = []
     for key, (label, direction) in FIELDS.items():
         criterion = criteria.get(key)
         measurement = card.get(key)
@@ -64,10 +70,7 @@ def visit_notes(card, criteria, today=None):
             source = measurement.get('source')
             parts.append(f'Source: {source.strip()}.' if isinstance(source, str) and source.strip() else 'source unknown. Ask how it was measured.')
             parts.append('Confirm before visiting.')
-        counts[status] += 1
-        result.append(f"{label}: {' '.join(parts)}")
-    summary = ', '.join(f'{count} {status}' for status, count in counts.items())
-    return summary, result
+        yield status, f"{label}: {' '.join(parts)}"
 
 def reject_constant(value):
     raise ValueError(f'non-finite JSON number: {value}')

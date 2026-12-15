@@ -4,6 +4,8 @@ const get=id=>document.getElementById(id).value.trim();
 function read(){const card={route:get('route')};const criteria={};for(const s of specs){const value=get(s.key+'-value'), date=get(s.key+'-date'), source=get(s.key+'-source'), criterion=get(s.key+'-criterion');card[s.key]=value===''&&!date&&!source?null:{value:value===''?null:Number(value),date,source};criteria[s.key]=criterion===''?null:Number(criterion)}return {card,criteria}}
 function render(){const {card,criteria}=read();output.replaceChildren();const heading=document.createElement('p');heading.textContent=`Route: ${card.route||'Not specified — ask which route was measured'}. Confirm the whole route and other needs with the venue.`;output.append(heading);
   const items = compare(card, criteria);
+  const priority = ['outside', 'unknown', 'within', 'no criterion'];
+  items.sort((a, b) => priority.indexOf(a.status) - priority.indexOf(b.status));
   const summary = document.createElement('p');
   const counts = ['within', 'outside', 'unknown', 'no criterion'].map(status =>
     `${items.filter(item => item.status === status).length} ${status}`);

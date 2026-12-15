@@ -63,10 +63,12 @@ test('visit card summarizes the example and separates blank criteria', async () 
   input('sample').listeners.click();
   assert.equal(input('step_cm-criterion').value, '2');
   assert.match(input('quick-summary').textContent, /2 within, 0 outside/);
+  const labels = () => input('output').children.slice(2).map(item => item.children[0].textContent);
+  assert.deepEqual(labels(), ['Turning space', 'Clear width', 'Step height']);
   input('step_cm-criterion').value = '1';
   input('sample').listeners.click();
   assert.match(summary(), /1 within, 1 outside, 1 unknown, 0 no criterion.*No access or safety guarantee/);
-
+  assert.deepEqual(labels(), ['Step height', 'Turning space', 'Clear width']);
 });
 
 test('a pending route import cannot replace a later edit or newer import', async () => {
