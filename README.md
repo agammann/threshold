@@ -14,13 +14,13 @@ This excerpt skips the width and step details.
 
 ```text
 Route: Fictional library entrance to reading room
-Personal criteria: 1 within, 1 outside, 1 unknown, 0 no criterion
-- minimum turning space: unknown measurement. Ask the venue for a measurement and date.
+Personal criteria: 1 within, 1 outside, 1 unknown, 0 no criterion. Missing measurements: 1.
+- minimum turning space: unknown measurement. Ask the venue for a measurement and date. Is the minimum turning space at least 150 cm?
 ```
 
 Run the tests with `python -m unittest discover -s tests -v`.
 
-Enter values in centimetres. Width and turning space are minimums. Step height is a maximum. Use calendar dates in `YYYY-MM-DD` format. The CLI keeps recorded measurements and provenance visible when a criterion is blank. Redirect the output to a text file if you want to print it. Keep personal criteria files private.
+Enter values in centimetres. Width and turning space are minimums. Step height is a maximum. Use calendar dates in `YYYY-MM-DD` format. The missing measurement count includes blanks even when you have set no criterion. The CLI keeps recorded measurements and provenance visible when a criterion is blank. Redirect the output to a text file if you want to print it. Keep personal criteria files private.
 
 ## Browser
 

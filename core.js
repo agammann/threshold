@@ -21,7 +21,13 @@ function compare(card, criteria, today = new Date()) {
     else if (!validNumber(criterion)) lines.push('Invalid criterion. Enter a non-negative number.');
 
     if (measurement != null && !validObject) lines.push('Invalid measurement object.');
-    else if (value == null) lines.push('Unknown measurement. Ask the venue for a measurement.');
+    else if (value == null) {
+      lines.push('Unknown measurement. Ask the venue for a measurement and date.');
+      if (validNumber(criterion)) {
+        const limit = spec.direction === 'min' ? 'at least' : 'at most';
+        lines.push(`Is the ${spec.description.toLowerCase()} ${limit} ${criterion} cm?`);
+      }
+    }
     else if (!validNumber(value)) lines.push('Invalid measurement. Enter a non-negative number.');
 
     if (validNumber(value)) {
@@ -46,7 +52,7 @@ function compare(card, criteria, today = new Date()) {
       const source = typeof measurement.source === 'string' ? measurement.source.trim() : '';
       lines.push(source ? `Source: ${source}` : 'Source unknown. Ask how it was measured and whether a photo is available.');
     }
-    return {name: spec.name, lines, status};
+    return {name: spec.name, lines, status, missing: value == null && (measurement == null || validObject)};
   });
 }
 

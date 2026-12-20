@@ -58,8 +58,10 @@ test('visit card summarizes the example and separates blank criteria', async () 
   const {input, beginImport} = visitCard();
   const summary = () => input('output').children[1].textContent;
   assert.match(summary(), /0 within, 0 outside, 0 unknown, 3 no criterion/);
+  assert.match(summary(), /Missing measurements: 3/);
   const example = name => readFileSync(join(__dirname, '..', 'examples', name + '.json'), 'utf8');
   await beginImport(example('route'));
+  assert.match(summary(), /3 no criterion.*Missing measurements: 1/);
   input('sample').listeners.click();
   for (const [key, value] of Object.entries(JSON.parse(example('criteria')))) {
     assert.equal(input(key + '-criterion').value, String(value));
@@ -75,6 +77,10 @@ test('visit card summarizes the example and separates blank criteria', async () 
   input('sample').listeners.click();
   assert.match(summary(), /1 within, 1 outside, 1 unknown, 0 no criterion.*No access or safety guarantee/);
   assert.deepEqual(labels(), ['Step height', 'Turning space', 'Clear width']);
+  const turning = input('output').children[3].children.map(line => line.textContent).join(' ');
+  assert.match(turning, /Unknown measurement.*Is the smallest space available to turn at least 150 cm\?/);
+  const step = compare({}, {step_cm: 0})[1];
+  assert.match(step.lines.join(' '), /at most 0 cm\?/);
 });
 
 test('a pending route import cannot replace a later edit or newer import', async () => {

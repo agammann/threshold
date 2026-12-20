@@ -19,13 +19,17 @@ def measurement_date(value):
     return parsed if parsed.isoformat() == value else None
 
 def compare(card, criteria, today=None):
-    return [line for _, line in _comparisons(card, criteria, today)]
+    return [line for _, line, _ in _comparisons(card, criteria, today)]
 
 def visit_notes(card, criteria, today=None):
     groups = {'within': [], 'outside': [], 'unknown': [], 'no criterion': []}
-    for status, line in _comparisons(card, criteria, today):
+    missing = 0
+    for status, line, is_missing in _comparisons(card, criteria, today):
+        if is_missing:
+            missing += 1
         groups[status].append(line)
     summary = ', '.join(f'{len(lines)} {status}' for status, lines in groups.items())
+    summary += f'. Missing measurements: {missing}.'
     order = ('outside', 'unknown', 'within', 'no criterion')
     return summary, [line for status in order for line in groups[status]]
 
@@ -49,6 +53,9 @@ def _comparisons(card, criteria, today):
             parts.append('no criterion supplied. Consider whether to ask about it.')
         if value is None:
             parts.append('unknown measurement. Ask the venue for a measurement and date.')
+            if criterion is not None:
+                limit = 'at least' if direction == 'min' else 'at most'
+                parts.append(f'Is the {label} {limit} {criterion} cm?')
         else:
             if criterion is not None:
                 meets = value >= criterion if direction == 'min' else value <= criterion
@@ -70,7 +77,7 @@ def _comparisons(card, criteria, today):
             source = measurement.get('source')
             parts.append(f'Source: {source.strip()}.' if isinstance(source, str) and source.strip() else 'source unknown. Ask how it was measured.')
             parts.append('Confirm before visiting.')
-        yield status, f"{label}: {' '.join(parts)}"
+        yield status, f"{label}: {' '.join(parts)}", value is None
 
 def reject_constant(value):
     raise ValueError(f'non-finite JSON number: {value}')

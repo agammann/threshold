@@ -9,7 +9,8 @@ function render(){const {card,criteria}=read();output.replaceChildren();const he
   const summary = document.createElement('p');
   const counts = ['within', 'outside', 'unknown', 'no criterion'].map(status =>
     `${items.filter(item => item.status === status).length} ${status}`);
-  summary.textContent = `Personal criteria: ${counts.join(', ')}. Planning only. No access or safety guarantee.`;
+  const missing = items.filter(item => item.missing).length;
+  summary.textContent = `Personal criteria: ${counts.join(', ')}. Missing measurements: ${missing}. Planning only. No access or safety guarantee.`;
   document.querySelector('#quick-summary').textContent = summary.textContent;
   output.append(summary);
   for(const item of items){const div=document.createElement('div');div.className='result';const h=document.createElement('strong');h.textContent=item.name;div.append(h);for(const line of item.lines){const p=document.createElement('p');p.textContent=line;div.append(p)}output.append(div)}}

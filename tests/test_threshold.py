@@ -5,15 +5,23 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
-from threshold import compare
+from threshold import compare, visit_notes
 class Tests(unittest.TestCase):
  def test_example_summary(self):
   root = Path(__file__).resolve().parents[1]
   output = subprocess.check_output([sys.executable, 'threshold.py', 'examples/route.json', 'examples/criteria.json'], cwd=root, text=True)
   self.assertIn('1 within, 1 outside, 1 unknown, 0 no criterion', output)
+  self.assertIn('Missing measurements: 1', output)
+  self.assertIn('Is the minimum turning space at least 150 cm?', output)
   self.assertIn('not an access or safety guarantee', output)
   labels = [line.split(':')[0] for line in output.splitlines() if line.startswith('- ')]
   self.assertEqual(labels, ['- maximum step height', '- minimum turning space', '- minimum clear width'])
+ def test_missing_measurements_count_independently_of_criteria(self):
+  summary, lines = visit_notes({'width_cm': {'value': 90}}, {'step_cm': 0})
+  self.assertIn('1 unknown, 2 no criterion. Missing measurements: 2', summary)
+  self.assertIn('Is the maximum step height at most 0 cm?', lines[0])
+  self.assertIn('unknown measurement', lines[2])
+  self.assertNotIn(' cm?', lines[2])
  def test_directions_and_boundaries(self):
   card={k:{'value':v,'date':'2026-01-01','source':'photo'} for k,v in [('width_cm',90),('step_cm',2),('turn_cm',150)]}
   r=compare(card,{'width_cm':90,'step_cm':1,'turn_cm':150},date(2026,1,2))
