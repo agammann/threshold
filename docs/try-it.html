@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Threshold · Route comparison</title>
+<style>
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+body { font: 16px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums }
+a { color: inherit; text-underline-offset: .2em }
+button, input { color: inherit; font: inherit }
+button, label { cursor: pointer }
+:focus-visible { outline: 3px solid #2367dc; outline-offset: 3px }
+
+:root { color: #172f33; background: #f5f8f7; --teal: #126555; --line: #d3e0de }
+header { background: white; border-bottom: 1px solid var(--line) }
+nav, main { width: min(1120px, 92%); margin: auto }
+nav, .intro, footer, .split { display: flex; align-items: center; gap: 12px; justify-content: space-between }
+nav { height: 70px }
+.brand { display: flex; gap: 10px; font-size: 22px; letter-spacing: -.8px; align-items: center }
+a, button, summary { color: var(--teal); font-weight: 650; font-size: 15px }
+button { padding: 10px 17px; background: white; border: 1px solid #7c9e96; border-radius: 7px }
+button:hover, input:hover { background: #edf9f6 }
+.intro { margin: 42px 0 28px }
+h1 { font-size: clamp(31px, 4vw, 46px); letter-spacing: -.05em; line-height: 1.1 }
+.intro p { color: #496265; margin-top: 10px }
+.layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(370px, 1fr); gap: 28px; align-items: start }
+h2 { font-size: 23px; letter-spacing: -.035em }
+h3 { font-size: 17px; letter-spacing: -.02em }
+.editor, .notes { border: 1px solid var(--line); border-radius: 12px; background: white; padding: 28px }
+.editor > p, .notes p, details { color: #455f61 }
+.editor > p { margin: 6px 0 20px }
+.measure:last-of-type { padding-bottom: 0 }
+.measure { display: grid; grid-template-columns: 1.4fr 1fr 1fr; align-items: center; gap: 18px; padding: 19px 0; border-top: 1px solid var(--line) }
+.name { display: flex; align-items: center; gap: 14px }
+.name svg { width: 38px; flex: none; color: var(--teal) }
+.state { text-transform: capitalize; color: #505f66; font-size: 15px; font-weight: 650 }
+[data-state="within"] { color: #11674e }
+[data-state="outside"], .notes .outside, input:invalid { color: #9c370e }
+[data-state="unknown"] { color: #48548c }
+label { display: block; font-size: 14px; font-weight: 600; color: #40585b; min-width: 0 }
+.field { position: relative; display: block; margin-top: 5px }
+.field span { position: absolute; top: 11px; right: 10px; color: #536b6c; font-weight: 450; pointer-events: none }
+input { appearance: textfield; font-size: 18px; font-weight: 550; border: 1px solid #89a7a2; border-radius: 6px; color: #172f33; width: 100%; min-width: 0; height: 46px; padding: 0 34px 0 10px }
+input::-webkit-inner-spin-button { appearance: none }
+input:invalid { border-color: #9c370e }
+input:placeholder-shown { border-style: dashed; background: #f6f9f9 }
+input::placeholder { color: #54666c; font-size: 15px; font-weight: 400 }
+details { margin-top: 16px }
+summary { cursor: pointer }
+details p { margin-top: 12px }
+.notes { background: #e4f2ee; border-color: #c8e4dc; overflow-wrap: anywhere }
+.split { color: #104e43 }
+.counts { display: grid; grid-template-columns: repeat(3, 1fr); padding: 16px 0 }
+.counts div { font-size: 15px; line-height: 1.25; color: #354e51 }
+.counts b { display: block; font-size: 32px; font-weight: 650; letter-spacing: -.03em }
+.counts div + div { padding-left: 16px; border-left: 1px solid #b7d6cd }
+.counts div:first-child b { color: var(--teal) }
+.counts div:nth-child(2) b { color: #993a17 }
+.counts div:last-child b { color: #48548c }
+#other { font-size: 15px }
+#issues p { margin-top: 12px; font-weight: 650 }
+#issues, #questions { border-top: 1px solid #b7d6cd; margin-top: 18px }
+#questions { padding-top: 16px }
+#questions p { margin-top: 8px; color: #193f3b }
+#questions .ask { font-size: 19px; line-height: 1.35; letter-spacing: -.02em; font-weight: 580 }
+footer { align-items: baseline; flex-wrap: wrap; margin: 26px 0; color: #435e60 }
+footer div { display: flex; gap: 18px }
+@media (max-width: 1060px) {
+  .layout { gap: 16px; grid-template-columns: minmax(0, 1fr) 350px }
+  .editor, .notes { padding: 20px }
+  .name svg { display: none }
+  .measure { gap: 10px; grid-template-columns: 1.15fr 1fr 1fr }
+}
+@media (max-width: 855px) {
+  nav, main { width: min(94%, 620px) }
+  nav { height: 56px }
+  .layout { grid-template-columns: 1fr; gap: 12px }
+  .intro { margin: 18px 0 14px; flex-wrap: wrap; gap: 4px }
+  .intro div { display: contents }
+  .intro p { width: 100%; order: 2; margin-top: 0 }
+  button { padding: 9px 12px }
+  .editor, .notes { padding: 14px }
+  h2 { font-size: 20px }
+  .editor > p { margin: 2px 0 10px }
+  .measure { padding: 10px 0; gap: 8px; grid-template-columns: 1.2fr 1fr 1fr }
+  .name { align-self: end; min-height: 50px }
+  .field { margin-top: 2px }
+  .field span { right: 7px }
+  input { padding-left: 7px; padding-right: 30px }
+  h3 { font-size: 16px; line-height: 1.2 }
+  .counts { padding: 8px 0 }
+  .counts b { font-size: 26px }
+  #issues, #questions { margin-top: 10px }
+  #issues p, #questions p { margin-top: 6px }
+  #questions { padding-top: 10px }
+  #questions .ask { font-size: 17px }
+  footer { margin-top: 16px }
+}
+@media (max-width: 370px) {
+  h1 { font-size: 26px }
+  .editor, .notes { padding: 11px }
+  .measure { gap: 5px; grid-template-columns: 1.1fr 1fr 1fr }
+  .counts div + div { padding-left: 7px }
+  input::placeholder { font-size: 14px }
+}
+</style>
+</head>
+<body>
+<header><nav>
+  <b class="brand"><svg width="32" height="34" viewBox="0 0 32 34" aria-hidden="true">
+    <path fill="#106354" d="M1 32V13a15 13 0 0 1 30 0v19h-6V13a9 8 0 0 0-18 0v19Z"/>
+    <path fill="#48a58a" d="M11 12l10-4v24l-10-3Z"/>
+    <circle fill="white" cx="14" cy="21" r="1.5"/>
+  </svg>Threshold</b><a href="https://github.com/agammann/threshold">GitHub</a>
+</nav></header>
+<main>
+  <div class="intro">
+    <div><h1>Compare a route</h1><p>Fictional library entrance to reading room</p></div>
+    <button id="reset">Reset</button>
+  </div>
+  <div class="layout">
+    <section class="editor" aria-label="Edit measurements and criteria">
+      <h2>Measurements and criteria</h2>
+      <p>Leave unknown measurements blank. Clear a limit to skip that comparison.</p>
+      <div class="measure">
+        <div class="name">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5H3v26h4M29 5h4v26h-4M8 18h20m-15-5-5 5 5 5m10-10 5 5-5 5"/></svg>
+          <div><h3>Clear width</h3><div class="state" id="width_cm-state"></div></div>
+        </div>
+        <label>Measured
+          <span class="field"><input id="width_cm-value" type="number" min="0" step="any" inputmode="decimal" aria-label="Clear width measured in cm" placeholder="—"><span>cm</span></span>
+        </label>
+        <label>Minimum
+          <span class="field"><input id="width_cm-criterion" type="number" min="0" step="any" inputmode="decimal" aria-label="Clear width minimum in cm" placeholder="None"><span>cm</span></span>
+        </label>
+      </div>
+      <div class="measure">
+        <div class="name">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 29h15V14h17M8 4v18m-4-4 4 4 4-4M3 4h10"/></svg>
+          <div><h3>Step height</h3><div class="state" id="step_cm-state"></div></div>
+        </div>
+        <label>Measured
+          <span class="field"><input id="step_cm-value" type="number" min="0" step="any" inputmode="decimal" aria-label="Step height measured in cm" placeholder="—"><span>cm</span></span>
+        </label>
+        <label>Maximum
+          <span class="field"><input id="step_cm-criterion" type="number" min="0" step="any" inputmode="decimal" aria-label="Step height maximum in cm" placeholder="None"><span>cm</span></span>
+        </label>
+      </div>
+      <div class="measure">
+        <div class="name">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M29 12a13 13 0 1 0 1 10M29 4v9h-9M13 18h10m-10 0 3-3m-3 3 3 3m7-3-3-3m3 3-3 3"/></svg>
+          <div><h3>Turning space</h3><div class="state" id="turn_cm-state"></div></div>
+        </div>
+        <label>Measured
+          <span class="field"><input id="turn_cm-value" type="number" min="0" step="any" inputmode="decimal" aria-label="Turning space measured in cm" placeholder="—"><span>cm</span></span>
+        </label>
+        <label>Minimum
+          <span class="field"><input id="turn_cm-criterion" type="number" min="0" step="any" inputmode="decimal" aria-label="Turning space minimum in cm" placeholder="None"><span>cm</span></span>
+        </label>
+      </div>
+    </section>
+    <section class="notes" aria-live="polite" aria-atomic="true" aria-label="Visit notes">
+      <div class="split"><h2>Visit notes</h2>
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M8 5H4v19h18V5h-4M9 2h8v5H9zM8 12h10M8 17h7"/>
+        </svg>
+      </div>
+      <div class="counts">
+        <div><b id="within"></b>Within</div>
+        <div><b id="outside"></b>Outside</div>
+        <div><b id="unknown"></b>Unknown</div>
+      </div>
+      <p id="other"></p>
+      <div id="issues"></div>
+      <div id="questions"><h3>Ask the venue</h3><div id="asks"></div></div>
+    </section>
+  </div>
+  <details><summary>Measurement sources and dates</summary><div id="sources"></div></details>
+  <footer>
+    <p>Local planning sample. Confirm the route before visiting. No access or safety guarantee.</p>
+    <div><a href="https://github.com/agammann/threshold/blob/8cb8754785b92deafab02170b2a6fdb687e0d55c/examples/route.json">Route data</a><a href="https://github.com/agammann/threshold/blob/8cb8754785b92deafab02170b2a6fdb687e0d55c/examples/criteria.json">Sample criteria</a></div>
+  </footer>
+</main>
+<script>
+// From core.js. Use the CLI field descriptions for the README's venue questions.
+const specs = [
+ {key:'width_cm',name:'Clear width',criterion:'Minimum width',description:'Narrowest clear width on the route',direction:'min'},
+ {key:'step_cm',name:'Step height',criterion:'Maximum step height',description:'Highest step on the route',direction:'max'},
+ {key:'turn_cm',name:'Turning space',criterion:'Minimum turning space',description:'Smallest space available to turn',direction:'min'}
+];
+function parseMeasurementDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return null;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value ? parsed : null;
+}
+
+function compare(card, criteria, today = new Date()) {
+  const validNumber = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  return specs.map(spec => {
+    const measurement = card[spec.key], criterion = criteria[spec.key] ?? null;
+    const validObject = measurement != null && typeof measurement === 'object' && !Array.isArray(measurement);
+    const value = validObject ? measurement.value : null;
+    const lines = [];
+    let status = criterion === null ? 'no criterion' : 'unknown';
+    if (criterion === null) lines.push('No personal criterion supplied. Consider whether to ask about this.');
+    else if (!validNumber(criterion)) lines.push('Invalid criterion. Enter a non-negative number.');
+
+    if (measurement != null && !validObject) lines.push('Invalid measurement object.');
+    else if (value == null) {
+      lines.push('Unknown measurement. Ask the venue for a measurement and date.');
+      if (validNumber(criterion)) {
+        const limit = spec.direction === 'min' ? 'at least' : 'at most';
+        lines.push(`Is the ${spec.description.toLowerCase()} ${limit} ${criterion} cm?`);
+      }
+    }
+    else if (!validNumber(value)) lines.push('Invalid measurement. Enter a non-negative number.');
+
+    if (validNumber(value)) {
+      if (validNumber(criterion)) {
+        const meets = spec.direction === 'min' ? value >= criterion : value <= criterion;
+        status = meets ? 'within' : 'outside';
+        lines.push(`${value} cm is ${status} your ${criterion} cm criterion. Confirm the measurement before visiting.`);
+      } else {
+        lines.push(`Measurement recorded as ${value} cm.`);
+      }
+      const measured = parseMeasurementDate(measurement.date);
+      if (measured === null) {
+        lines.push('Date unknown or invalid. Ask when this was measured.');
+      } else {
+        const age = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - measured.valueOf()) / 86400000);
+        if (age < 0) lines.push(`Future date ${measurement.date}. Verify the date.`);
+        else {
+          lines.push(`Measured ${measurement.date} (${age} days ago).`);
+          if (age > 365) lines.push('This is over a year old. Ask for an update.');
+        }
+      }
+      const source = typeof measurement.source === 'string' ? measurement.source.trim() : '';
+      lines.push(source ? `Source: ${source}` : 'Source unknown. Ask how it was measured and whether a photo is available.');
+    }
+    return {name: spec.name, lines, status, missing: value == null && (measurement == null || validObject)};
+  });
+}
+
+const byId = id => document.getElementById(id);
+const route = {
+  width_cm: {value: 90, date: '2026-01-15', source: 'fictional volunteer photo'},
+  step_cm: {value: 2, date: '2026-01-15', source: 'fictional measurement'},
+  turn_cm: null
+};
+const limits = {width_cm: 85, step_cm: 1, turn_cm: 150};
+const labels = ['minimum clear width', 'maximum step height', 'minimum turning space'];
+specs.forEach((spec, i) => spec.description = labels[i]);
+
+function read(id) {
+  const field = byId(id);
+  field.setAttribute('aria-invalid', !field.validity.valid);
+  if (field.validity.badInput) return NaN;
+  return field.value === '' ? null : field.valueAsNumber;
+}
+
+function add(id, message, style = '') {
+  const node = document.createElement('p');
+  node.textContent = message;
+  node.className = style;
+  byId(id).append(node);
+}
+
+function render() {
+  const card = {}, criteria = {};
+  for (const {key} of specs) {
+    const value = read(key + '-value');
+    // Keep the fixture provenance only for the original reading.
+    card[key] = value === null ? null : value === route[key]?.value ? route[key] : {value};
+    criteria[key] = read(key + '-criterion');
+  }
+  const items = compare(card, criteria);
+  const count = status => items.filter(item => item.status === status).length;
+  for (const status of ['within', 'outside', 'unknown']) byId(status).textContent = count(status);
+  const missing = items.filter(item => item.missing).length;
+  byId('other').textContent = count('no criterion') + ' no criterion · ' + missing +
+    ' missing measurement' + (missing === 1 ? '' : 's');
+  for (const id of ['issues', 'asks', 'sources']) byId(id).replaceChildren();
+  items.forEach(({name, lines, status, missing}, i) => {
+    const {key, direction} = specs[i];
+    const value = card[key]?.value;
+    const target = criteria[key];
+    const state = byId(key + '-state');
+    state.textContent = status;
+    state.dataset.state = status;
+    for (const line of lines) {
+      if (line.startsWith('Invalid')) add('issues', name + ' · ' + line, 'outside');
+      if (line.startsWith('Is the')) add('asks', line, 'ask');
+    }
+    if (status === 'outside') {
+      const phrase = direction === 'min' ? 'below' : 'above';
+      add('issues', name + ' is ' + phrase + ' the ' + target + ' cm limit.', 'outside');
+    }
+    const provenance = lines.filter(line => /^(Measured |Date |Source|Future |This is over)/.test(line));
+    add('sources', name + ' · ' + (missing ? 'No measurement.' :
+      provenance.join(' ').replace('Source: ', 'Source · ') || 'Check the reading.'));
+  });
+  if (!byId('issues').childElementCount) {
+    add('issues', count('within') ? 'All compared measurements are within your limits.' : 'No measurements to compare with a limit.');
+  }
+  if (missing) {
+    const names = items.filter(item => item.missing).map(item => item.name.toLowerCase());
+    add('asks', 'Request a measurement and date for ' + names.join(', ') + '.');
+  } else {
+    add('asks', 'Confirm the measurements, dates and any obstacles on the route.');
+  }
+}
+
+function reset() {
+  document.querySelector('details').open = false;
+  for (const {key} of specs) {
+    byId(key + '-value').value = route[key]?.value ?? '';
+    byId(key + '-criterion').value = limits[key];
+  }
+  render();
+}
+document.querySelector('.editor').addEventListener('input', render);
+byId('reset').onclick = reset;
+reset();
+</script>
+<!--
+MIT License
+
+Copyright (c) 2026 Threshold contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-->
+</body>
+</html>
