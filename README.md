@@ -2,7 +2,7 @@
 
 Threshold compares measurements for one supplied ground-level route with your own width, step and turning criteria. It records measurement sources, flags dates that need checking and suggests questions for a visit. The browser runs locally with JavaScript enabled. The CLI requires Python 3.10 or newer and uses the standard library.
 
-The [fictional library entrance](examples/route.json) is 90 cm wide, meeting the [sample criteria](examples/criteria.json). Its 2 cm step exceeds the 1 cm limit. Turning space is missing, so the visit card asks **“Is the minimum turning space at least 150 cm?”**
+The [fictional library entrance](examples/route.json) is 90 cm wide, meeting the [sample criteria](examples/criteria.json). Its 2 cm step exceeds the 1 cm limit. Turning space is missing, so the [command-line report](#command-line) asks **“Is the minimum turning space at least 150 cm?”**
 
 ## Command line
 
