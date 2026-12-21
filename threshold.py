@@ -42,6 +42,8 @@ def visit_notes(card, criteria, today=None):
 def _comparisons(card, criteria, today):
     if not isinstance(card, dict) or not isinstance(criteria, dict):
         raise ValueError('route and criteria must be objects')
+    if card.get('route') is not None and not isinstance(card['route'], str):
+        raise ValueError('route name must be text')
     today = today or date.today()
     for key, (label, direction) in FIELDS.items():
         criterion = criteria.get(key)

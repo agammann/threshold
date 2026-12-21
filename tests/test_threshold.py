@@ -60,6 +60,30 @@ class Tests(unittest.TestCase):
   for v in [False,0,'x',[]]:
    with self.subTest(v=v):
     with self.assertRaisesRegex(ValueError,'invalid measurement object'): compare({'width_cm':v},{})
+ def test_cli_route_names(self):
+  with tempfile.TemporaryDirectory() as temp:
+   route = Path(temp) / 'route.json'
+   def run(card):
+    route.write_text(json.dumps(card), encoding='utf-8')
+    return subprocess.run([sys.executable, 'threshold.py', route, 'examples/criteria.json'],
+                          capture_output=True, text=True)
+
+   for name in (0, 1.5, False, [], {}):
+    with self.subTest(name=name):
+     result = run({'route': name, 'width_cm': {'value': 90}})
+     self.assertEqual(result.returncode, 2)
+     self.assertEqual(result.stdout, '')
+     self.assertRegex(result.stderr, r'Error: .*route name.*text')
+     self.assertNotIn('Traceback', result.stderr)
+
+   for card in ({'width_cm': None}, {'route': None}, {'route': ''}, {'route': 'West entry'}):
+    with self.subTest(card=card):
+     result = run(card)
+     self.assertEqual(result.returncode, 0, result.stderr)
+     self.assertIn('VISIT NOTES', result.stdout)
+     if card.get('route'):
+      self.assertIn('Route: West entry', result.stdout)
+
  def test_cli_rejects_nonfinite_json_and_overflow(self):
   for number in ['NaN','Infinity','-Infinity','1e999']:
    with self.subTest(number=number), tempfile.TemporaryDirectory(dir=".") as temp:

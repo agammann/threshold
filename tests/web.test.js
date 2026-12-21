@@ -23,7 +23,10 @@ function visitCard() {
   class Element {
     _value = '';
     get value() { return this._value; }
-    set value(value) { this._value = String(value); }
+    set value(value) {
+      // Textareas normalize line breaks.
+      this._value = String(value).replace(/\r\n?/g, '\n');
+    }
     files = [];
     validity = {};
     focus() { focused = this.id; }
@@ -40,14 +43,14 @@ function visitCard() {
     return inputs.get(id);
   };
   runInNewContext(readFileSync(join(__dirname, '..', 'app.js'), 'utf8'), {
-    specs, compare, parseMeasurementDate, Blob, setTimeout() {},
+    specs, compare, parseMeasurementDate, Blob, TextDecoder, setTimeout() {},
     URL: {createObjectURL: blob => blob},
     document: {querySelector: selector => input(selector.slice(1)), getElementById: input, createElement: () => new Element()},
   });
   const file = input('file');
   const route = input('route');
-  const beginImport = text => {
-    file.files = [{text: () => text}];
+  const beginImport = data => {
+    file.files = [{arrayBuffer: async () => new Blob([await data]).arrayBuffer()}];
     return file.listeners.change({target: file});
   };
 
@@ -150,4 +153,71 @@ test('export blocks invalid route inputs and round-trips valid measurements and 
   assert.equal(fresh.input('step_cm-value').value, '0');
   assert.equal(fresh.input('turn_cm-value').value, '');
   assert.equal(fresh.input('width_cm-criterion').value, '');
+});
+
+test('failed imports preserve all route fields, criteria, visit notes and export', async () => {
+  const {input, beginImport, downloads} = visitCard();
+  const saved = readFileSync(join(__dirname, '..', 'examples', 'route.json'));
+  await beginImport(saved);
+  input('sample').listeners.click();
+  const notes = () => input('output').children.flatMap(item =>
+    [item.textContent, ...item.children.map(line => line.textContent)]);
+  const savedNotes = notes();
+  const summary = input('quick-summary').textContent;
+  const invalid = [
+    [Promise.reject(new Error('Read failed')), /read/i],
+    [Buffer.from('{"route":"\xff"}', 'latin1'), /UTF-8/],
+    ['{"route":', /JSON/],
+    ['[]', /route object/],
+    ['{}', /Threshold route/],
+    ['{"cards":[{"title":"Unrelated"}]}', /Threshold route/],
+    ['{"route":false}', /route name/],
+    ['{"route":"New","turn_cm":{"source":[]}}', /Turning space.*text source/],
+    ['{"route":"New","turn_cm":{"date":"2025-02-29"}}', /Turning space.*date/],
+    ['{"route":"New","turn_cm":{"value":1e999}}', /Turning space.*non-negative/],
+  ];
+  for (const [data, reason] of invalid) {
+    await beginImport(data);
+    const message = input('import-status').textContent;
+    assert.match(message, /^Could not import route/);
+    assert.match(message, reason);
+    assert.deepEqual(notes(), savedNotes);
+    assert.equal(input('quick-summary').textContent, summary);
+    assert.deepEqual(specs.map(({key}) => input(key + '-criterion').value), ['85', '1', '150']);
+    input('export').listeners.click();
+    assert.deepEqual(JSON.parse(await downloads.pop().text()), JSON.parse(saved));
+  }
+});
+
+test('route text round-trips exactly, including whitespace and mixed line endings', async () => {
+  const {input, beginImport, downloads} = visitCard();
+  const card = {
+    route: '  West\nentry 🚪  ',
+    width_cm: {value: 0, date: '2024-02-29', source: 'West\nentrance'},
+    step_cm: {value: null, date: '', source: '  A\r\nB\rC\n\uFFFD  '},
+    turn_cm: null,
+  };
+  // The test DOM does not strip newlines like a single-line browser input would.
+  assert.match(readFileSync(join(__dirname, '..', 'index.html'), 'utf8'), /<textarea\b[^>]*id="route"/);
+  assert.match(input('fields').children[0].innerHTML, /<textarea\b[^>]*id="width_cm-source"/);
+  await beginImport('\uFEFF' + JSON.stringify(card));
+  assert.equal(input('import-status').textContent, 'Route imported.');
+  input('export').listeners.click();
+  assert.deepEqual(JSON.parse(await downloads.pop().text()), card);
+
+  const source = input('step_cm-source');
+  source.value = 'Revised\nnote';
+  input('form').listeners.input({target: source});
+  input('export').listeners.click();
+  assert.equal(JSON.parse(await downloads.pop().text()).step_cm.source, source.value);
+});
+
+test('partial routes can omit the name or measurements', async () => {
+  const {input, beginImport} = visitCard();
+  for (const card of [{route: 'Only a name'}, {step_cm: {value: 0}}, {route: null, turn_cm: null}]) {
+    await beginImport(JSON.stringify(card));
+    assert.equal(input('import-status').textContent, 'Route imported.');
+    assert.equal(input('route').value, card.route ?? '');
+    assert.equal(input('step_cm-value').value, card.step_cm ? '0' : '');
+  }
 });

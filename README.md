@@ -32,7 +32,7 @@ Enter values in centimetres. Width and turning space are minimums. Step height i
 2. Choose **Fill blank criteria with sample values** to try the example, or enter your own criteria. The summary updates beside the fields. Inspect **Your visit card** for details. Leave unknown measurements blank. Follow up on missing, invalid, future and old measurement details. Measurements older than 365 days get an update prompt.
 3. Use **Export route JSON** to save the route only. The browser keeps criteria in memory for the current tab. **Print visit card** includes the displayed comparisons and can expose the criteria you entered.
 
-Use trusted route files. The route template contains text for the name, measurement dates and sources. The editor stores no photos or persistent browser database. Export a route you want to reopen later.
+Import trusted UTF-8 JSON files with at least one route field (`route`, `width_cm`, `step_cm` or `turn_cm`). Route names and measurement sources are text and can span multiple lines. Failed imports leave your entries unchanged. The editor stores no photos or persistent browser database. Export a route you want to reopen later.
 
 Web logic checks use `node --test tests/web.test.js` with Node.js 18 or newer.
 
