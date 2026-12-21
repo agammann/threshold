@@ -76,6 +76,9 @@ class Tests(unittest.TestCase):
      self.assertRegex(result.stderr, r'Error: .*route name.*text')
      self.assertNotIn('Traceback', result.stderr)
 
+   for name in (None, '', '  '):
+    self.assertIn('Route: unnamed\n', run({'route': name}).stdout)
+
    for card in ({'width_cm': None}, {'route': None}, {'route': ''}, {'route': 'West entry'}):
     with self.subTest(card=card):
      result = run(card)

@@ -107,7 +107,8 @@ if __name__ == '__main__':
         criteria = _read_json(args.criteria)
         summary, lines = visit_notes(route, criteria)
         print('VISIT NOTES - not an access or safety guarantee')
-        print('Route:', route.get('route', 'unnamed'))
+        name = route.get('route') or ''
+        print('Route:', name if name.strip() else 'unnamed')
         print('Personal criteria:', summary)
         for line in lines:
             print('-', line)
