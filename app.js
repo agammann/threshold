@@ -1,7 +1,21 @@
 const fields=document.querySelector('#fields'), output=document.querySelector('#output');
 for(const s of specs){const row=document.createElement('div');row.className='row';row.innerHTML=`<div><h3>${s.name}</h3><p>${s.description}</p></div><label>Measured (cm)<input id="${s.key}-value" type="number" min="0" step="any" inputmode="decimal"></label><label>Your ${s.criterion.toLowerCase()} (cm)<input id="${s.key}-criterion" type="number" min="0" step="any" inputmode="decimal"></label><label>Measurement date<input id="${s.key}-date" type="date"></label><label class="source">Source / photo description<input id="${s.key}-source" type="text" maxlength="500" placeholder="Who measured it, and where is the photo?"></label>`;fields.append(row)}
 const get=id=>document.getElementById(id).value.trim();
-function read(){const card={route:get('route')};const criteria={};for(const s of specs){const value=get(s.key+'-value'), date=get(s.key+'-date'), source=get(s.key+'-source'), criterion=get(s.key+'-criterion');card[s.key]=value===''&&!date&&!source?null:{value:value===''?null:Number(value),date,source};criteria[s.key]=criterion===''?null:Number(criterion)}return {card,criteria}}
+function readNumber(id) {
+  const input = document.getElementById(id);
+  if (input.validity?.badInput) return NaN;
+  return input.value === '' ? null : Number(input.value);
+}
+function read() {
+  const card = {route:get('route')}, criteria = {};
+  for (const {key} of specs) {
+    const value = readNumber(key + '-value');
+    const date = get(key + '-date'), source = get(key + '-source');
+    card[key] = value === null && !date && !source ? null : {value, date, source};
+    criteria[key] = readNumber(key + '-criterion');
+  }
+  return {card, criteria};
+}
 function render(){const {card,criteria}=read();output.replaceChildren();const heading=document.createElement('p');heading.textContent=`Route: ${card.route||'Not specified — ask which route was measured'}. Confirm the whole route and other needs with the venue.`;output.append(heading);
   const items = compare(card, criteria);
   const priority = ['outside', 'unknown', 'within', 'no criterion'];
@@ -56,11 +70,9 @@ document.querySelector('#export').addEventListener('click', () => {
   for (const spec of specs) {
     const {key} = spec;
     const measurement = card[key] ?? {};
-    const valueInput = document.getElementById(key + '-value');
     const dateInput = document.getElementById(key + '-date');
     const issue = measurementIssue(spec, {
       ...measurement,
-      value: valueInput.validity?.badInput ? NaN : measurement.value,
       date: dateInput.validity?.badInput ? 'invalid' : measurement.date,
     });
     if (issue) {

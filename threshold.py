@@ -7,7 +7,13 @@ from pathlib import Path
 FIELDS = {"width_cm": ("minimum clear width", "min"), "step_cm": ("maximum step height", "max"), "turn_cm": ("minimum turning space", "min")}
 
 def valid_number(value):
-    return (not isinstance(value, bool) and isinstance(value, (int, float)) and value >= 0 and (isinstance(value, int) or math.isfinite(value)))
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return value >= 0
+    if isinstance(value, float):
+        return value >= 0 and math.isfinite(value)
+    return False
 
 def measurement_date(value):
     if not isinstance(value, str):
@@ -75,23 +81,33 @@ def _comparisons(card, criteria, today):
                     if age > 365:
                         parts.append('This is over a year old. Ask for an update.')
             source = measurement.get('source')
-            parts.append(f'Source: {source.strip()}.' if isinstance(source, str) and source.strip() else 'source unknown. Ask how it was measured.')
+            source = source.strip() if isinstance(source, str) else ''
+            if source:
+                parts.append(f'Source: {source}.')
+            else:
+                parts.append('source unknown. Ask how it was measured.')
             parts.append('Confirm before visiting.')
         yield status, f"{label}: {' '.join(parts)}", value is None
 
 def reject_constant(value):
     raise ValueError(f'non-finite JSON number: {value}')
 
+def _read_json(path):
+    return json.loads(path.read_text(encoding='utf-8-sig'), parse_constant=reject_constant)
+
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description='Compare a route with private criteria, locally.')
-    p.add_argument('route', type=Path); p.add_argument('criteria', type=Path)
+    p.add_argument('route', type=Path)
+    p.add_argument('criteria', type=Path)
     args = p.parse_args()
     try:
-        route = json.loads(args.route.read_text(encoding='utf-8-sig'), parse_constant=reject_constant)
-        criteria = json.loads(args.criteria.read_text(encoding='utf-8-sig'), parse_constant=reject_constant)
+        route = _read_json(args.route)
+        criteria = _read_json(args.criteria)
         summary, lines = visit_notes(route, criteria)
         print('VISIT NOTES - not an access or safety guarantee')
         print('Route:', route.get('route', 'unnamed'))
         print('Personal criteria:', summary)
-        for line in lines: print('-', line)
-    except (ValueError, OSError, AttributeError) as e: p.exit(2, f'Error: {e}\n')
+        for line in lines:
+            print('-', line)
+    except (ValueError, OSError, AttributeError) as e:
+        p.exit(2, f'Error: {e}\n')
