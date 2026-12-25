@@ -106,6 +106,7 @@ footer div { display: flex; gap: 18px }
   .counts div + div { padding-left: 7px }
   input::placeholder { font-size: 14px }
 }
+.practice{margin:24px 0;padding:18px;border:1px solid currentColor;border-radius:12px}#route-segments{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0}#route-segments fieldset{min-width:0}#route-segments label{display:block}#route-segments input{width:100%;max-width:100%;padding:8px}
 </style>
 </head>
 <body>
@@ -183,6 +184,8 @@ footer div { display: flex; gap: 18px }
     <p>Local planning sample. Confirm the route before visiting. No access or safety guarantee.</p>
     <div><a href="https://github.com/agammann/threshold/blob/8cb8754785b92deafab02170b2a6fdb687e0d55c/examples/route.json">Route data</a><a href="https://github.com/agammann/threshold/blob/8cb8754785b92deafab02170b2a6fdb687e0d55c/examples/criteria.json">Sample criteria</a></div>
   </footer>
+<section class="practice"><h2>Multi-segment route</h2><p>Compare a fictional entrance, corridor and reading room. These are practice measurements only; missing data stays unknown and a pass is not an accessibility guarantee.</p>
+<div id="route-segments"></div><p id="route-status" role="status"></p></section>
 </main>
 <script>
 // From core.js. Use the CLI field descriptions for the README's venue questions.
@@ -324,6 +327,34 @@ function reset() {
 document.querySelector('.editor').addEventListener('input', render);
 byId('reset').onclick = reset;
 reset();
+
+const segmentDefaults=[['Entrance',90,2,null],['Corridor',80,0,160],['Reading room',100,0,170]];
+const segmentContainer=byId('route-segments');
+segmentDefaults.forEach((values,i)=>{
+  const box=document.createElement('fieldset'), legend=document.createElement('legend');legend.textContent=values[0];box.append(legend);
+  specs.forEach((spec,j)=>{
+    const label=document.createElement('label');label.textContent=spec.name+' (cm)';
+    const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.defaultValue=values[j+1]??'';input.value=input.defaultValue;
+    input.id='seg-'+i+'-'+j;input.setAttribute('aria-label',values[0]+' '+spec.name);label.append(input);box.append(label);
+    input.addEventListener('input',multiRoute);
+  });
+  const status=document.createElement('p');status.id='segment-status-'+i;box.append(status);segmentContainer.append(box);
+});
+function multiRoute() {
+  const criteria=Object.fromEntries(specs.map(({key})=>[key,read(key+'-criterion')]));
+  const all=segmentDefaults.flatMap((_,i)=>{
+    const card=Object.fromEntries(specs.map(({key},j)=>{ const value=read('seg-'+i+'-'+j);return [key,value===null?null:{value}];}));
+    const results=compare(card,criteria);
+    byId('segment-status-'+i).textContent=results.map(x=>x.name+': '+x.status).join(' · ');
+    return results;
+  });
+  const count=status=>all.filter(x=>x.status===status).length;
+  byId('route-status').textContent=count('outside')?'At least one segment is outside your criteria.':count('unknown')?'At least one segment is unknown.':'No compared segment is outside your criteria. Confirm measurements and any skipped criteria.';
+}
+document.querySelector('.editor').addEventListener('input',multiRoute);
+byId('reset').addEventListener('click',()=>{segmentContainer.querySelectorAll('input').forEach(input=>input.value=input.defaultValue);multiRoute();});
+multiRoute();
+
 </script>
 <!--
 MIT License
